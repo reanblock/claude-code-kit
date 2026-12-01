@@ -5,10 +5,7 @@
   "permissions": {
     "allow": [],
     "deny": [
-      "Bash(rm -rf:*)",
-      "Bash(git merge:*)",
-      "Bash(git rebase:*)",
-      "Bash(git reset:*)"
+      "Bash(rm -rf:*)"
     ]
   },
   "hooks": {
