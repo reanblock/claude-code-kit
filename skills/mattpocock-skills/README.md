@@ -46,9 +46,10 @@ For a new feature or change in an existing codebase:
 | 1 | `/setup-matt-pocock-skills` | Once per repo, if not already done. |
 | 2 | `/grill-with-docs` | Before every feature or change. Interviews you and updates `GLOSSARY.md` and ADRs. Use `/grill-me` instead for a quick stress-test that writes no docs. |
 | 3 | `/prototype` *(optional)* | When a question needs runnable code (logic, state, a UI to see). Use `/handoff` to move it to a fresh session and to bring the findings back. |
-| 4 | `/to-spec` → `/to-tickets` | Multi-session builds only. Keep steps 2–4 in one context window (don't clear or compact). |
-| 5 | `/implement` per ticket (`/clear` between tickets), **or** `/implement-spec` for the whole spec | For a small change, skip step 4 and run `/implement` directly. |
-| 6 | `/retro` | After the build, in the same session. |
+| 4 | `/to-spec` | writes up the decisions from this session as a spec and publishes it as a GitHub issue labelled ready-for-agent, without asking you anything new. |
+| 5 | `/to-tickets` | splits the spec into small tickets that each deliver something working end to end, with dependencies between them. |
+| 6 | `/implement` per ticket (`/clear` between tickets), **OR** `/implement-spec` for the whole spec | For a small change, skip step 4 and run `/implement` directly. |
+| 7 | `/retro` | After the build, in the same session. |
 
 If grilling shows the feature is too big for one session, switch to `/wayfinder` and treat it as an epic.
 
