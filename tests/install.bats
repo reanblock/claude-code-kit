@@ -7,7 +7,7 @@ setup() {
     REPO="$BATS_TEST_DIRNAME/.."
     export HOME="$BATS_TEST_TMPDIR/home"
     export CALLS="$BATS_TEST_TMPDIR/calls"
-    unset CLAUDE_DIR XDG_CONFIG_HOME
+    unset CLAUDE_DIR
     mkdir -p "$HOME" "$BATS_TEST_TMPDIR/bin"
     touch "$CALLS"
     for tool in claude npm; do
@@ -15,7 +15,6 @@ setup() {
         chmod +x "$BATS_TEST_TMPDIR/bin/$tool"
     done
     export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
-    UV_TOML="$HOME/.config/uv/uv.toml"
 }
 
 @test "registers steampipe pinned to an exact version" {
@@ -31,36 +30,30 @@ setup() {
         and .allowUnsandboxedCommands == false' "$HOME/.claude/settings.json"
 }
 
-@test "sets the npm and uv waits when they are missing" {
+@test "sets the npm wait when it is missing" {
     run "$REPO/install.sh"
     [ "$status" -eq 0 ]
     grep -q '^npm config set min-release-age 7 --location=user$' "$CALLS"
-    [ "$(head -1 "$UV_TOML")" = 'exclude-newer = "7 days"' ]
 }
 
-@test "keeps existing npm and uv waits" {
+@test "keeps an existing npm wait" {
     echo 'min-release-age=14' > "$HOME/.npmrc"
-    mkdir -p "$(dirname "$UV_TOML")"
-    echo 'exclude-newer = "30 days"' > "$UV_TOML"
     run "$REPO/install.sh"
     [ "$status" -eq 0 ]
     run grep -c '^npm config set' "$CALLS"
     [ "$output" = "0" ]
-    [ "$(cat "$UV_TOML")" = 'exclude-newer = "30 days"' ]
 }
 
-@test "keeps other uv settings, with the wait before any table" {
-    mkdir -p "$(dirname "$UV_TOML")"
-    printf '[pip]\nstrict = true\n' > "$UV_TOML"
+@test "does not set a uv wait" {
     run "$REPO/install.sh"
     [ "$status" -eq 0 ]
-    [ "$(cat "$UV_TOML")" = "$(printf 'exclude-newer = "7 days"\n[pip]\nstrict = true')" ]
+    [ ! -e "$HOME/.config/uv/uv.toml" ]
+    jq -e '.env | has("UV_EXCLUDE_NEWER") | not' "$HOME/.claude/settings.json"
 }
 
-@test "a custom CLAUDE_DIR leaves npm and uv config alone" {
+@test "a custom CLAUDE_DIR leaves npm config alone" {
     CLAUDE_DIR="$BATS_TEST_TMPDIR/custom" run "$REPO/install.sh"
     [ "$status" -eq 0 ]
-    [ ! -e "$UV_TOML" ]
     run grep -c '^npm ' "$CALLS"
     [ "$output" = "0" ]
 }
