@@ -159,6 +159,39 @@ else
 fi
 echo ""
 
+# Step 6: Wait 7 days before installing newly published packages. These are
+# machine-wide user settings, so skip them for a custom CLAUDE_DIR, and never
+# overwrite a value that is already set.
+echo -e "${YELLOW}Step 6: Setting package install waits...${NC}"
+if [ "$CLAUDE_DIR" != "$HOME/.claude" ]; then
+    echo "  - Custom CLAUDE_DIR, skipping"
+else
+    if grep -Eqs '^[[:space:]]*min-release-age[[:space:]]*=' "$HOME/.npmrc"; then
+        echo "  - npm: already set, leaving as is"
+    elif ! command -v npm >/dev/null 2>&1; then
+        echo "  - npm: not found, skipping"
+    elif npm config set min-release-age 7 --location=user >/dev/null 2>&1; then
+        echo "  - npm: min-release-age set to 7 days"
+    else
+        echo -e "  - ${RED}Warning: could not set npm min-release-age (npm may be too old)${NC}"
+    fi
+
+    UV_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/uv/uv.toml"
+    if grep -Eqs '^[[:space:]]*exclude-newer[[:space:]]*=' "$UV_CONFIG"; then
+        echo "  - uv: already set, leaving as is"
+    else
+        mkdir -p "$(dirname "$UV_CONFIG")"
+        # Top-level keys must come before any [table], so add it at the start
+        uv_existing=""
+        if [ -f "$UV_CONFIG" ]; then
+            uv_existing="$(cat "$UV_CONFIG")"
+        fi
+        printf 'exclude-newer = "7 days"\n%s\n' "$uv_existing" > "$UV_CONFIG"
+        echo "  - uv: exclude-newer set to 7 days"
+    fi
+fi
+echo ""
+
 echo -e "${GREEN}Installation complete!${NC}"
 echo ""
 echo "The following have been installed to $CLAUDE_DIR:"

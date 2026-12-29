@@ -39,6 +39,11 @@ def setup_claude_settings():
         settings["permissions"] = {}
     settings["permissions"]["defaultMode"] = "bypassPermissions"
 
+    # The container is the boundary here, and a nested sandbox may not be able
+    # to start in Docker, so don't let that stop Claude from running
+    if "sandbox" in settings:
+        settings["sandbox"]["failIfUnavailable"] = False
+
     settings_file.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     print(f"[post_install] Claude settings configured: {settings_file}", file=sys.stderr)
 

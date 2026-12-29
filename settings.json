@@ -1,11 +1,24 @@
 {
   "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "NPM_CONFIG_MIN_RELEASE_AGE": "7",
+    "UV_EXCLUDE_NEWER": "7 days"
   },
+  "cleanupPeriodDays": 90,
   "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
     "allow": [],
     "deny": [
-      "Bash(rm -rf:*)"
+      "Bash(rm -rf:*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.npmrc)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.foundry/keystores/**)"
     ]
   },
   "hooks": {
@@ -177,14 +190,51 @@
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "strictAllowlist": true,
+      "allowLocalBinding": true,
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "registry.npmjs.org",
+        "registry.yarnpkg.com",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "malware-list.aikido.dev"
+      ]
+    },
     "filesystem": {
-      "allowWrite": ["~/.cache/uv"]
+      "allowWrite": ["~/.cache/uv", "~/.npm/_cacache", "~/Library/Caches/Yarn"],
+      "allowRead": [
+        "~/.cache/uv", "~/.local/bin", "~/.local/share/uv", "~/.nvm", "~/.pyenv", "~/.safe-chain",
+        "~/.npm/_cacache", "~/.cache/node/corepack", "~/Library/Caches/Yarn", "~/Library/Caches/ms-playwright",
+        "~/.cargo/bin", "~/.cargo/env", "~/.cargo/git", "~/.cargo/registry", "~/.rustup",
+        "~/.foundry/bin", "~/.foundry/cache", "~/.foundry/share", "~/Library/Application Support/svm",
+        "~/google-cloud-sdk"
+      ]
+    },
+    "credentials": {
+      "files": [
+        { "path": "~/.config/gh", "mode": "deny" },
+        { "path": "~/.kube", "mode": "deny" },
+        { "path": "~/.npmrc", "mode": "deny" },
+        { "path": "~/.docker/config.json", "mode": "deny" },
+        { "path": "~/.foundry/keystores", "mode": "deny" }
+      ]
     },
     "excludedCommands": [
       "cast call *", "cast abi-encode *", "cast abi-decode *", "cast block *",
       "cast block-number *", "cast balance *", "cast nonce *", "cast receipt *",
       "cast tx *", "cast logs *", "cast storage *", "cast code *", "cast chain-id *",
-      "gcloud logging read *", "gcloud * list *", "gcloud * describe *"
+      "gcloud logging read *", "gcloud secrets list *", "gcloud secrets versions list *",
+      "gcloud iam service-accounts keys list *",
+      "gcloud run worker-pools list *", "gcloud run worker-pools describe *",
+      "gcloud beta run worker-pools list *", "gcloud beta run worker-pools describe *",
+      "gcloud run services list *", "gcloud run services describe *",
+      "gcloud functions list *", "gcloud scheduler jobs list *", "gcloud projects list *",
+      "gcloud artifacts docker tags list *", "gcloud auth list *"
     ]
   },
   "teammateMode": "tmux"

@@ -81,6 +81,25 @@ def is_env_file_access(tool_name, tool_input):
     
     return False
 
+def log_tool_call(input_data):
+    """Append the tool call to logs/pre_tool_use.json in the current directory."""
+    log_dir = Path.cwd() / 'logs'
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / 'pre_tool_use.json'
+
+    log_data = []
+    if log_path.exists():
+        with open(log_path, 'r') as f:
+            try:
+                log_data = json.load(f)
+            except (json.JSONDecodeError, ValueError):
+                log_data = []
+
+    log_data.append(input_data)
+
+    with open(log_path, 'w') as f:
+        json.dump(log_data, f, indent=2)
+
 def main():
     try:
         # Read JSON input from stdin
@@ -88,7 +107,14 @@ def main():
         
         tool_name = input_data.get('tool_name', '')
         tool_input = input_data.get('tool_input', {})
-        
+
+        # Log before the checks so blocked calls are recorded too. A logging
+        # failure must not skip the checks below.
+        try:
+            log_tool_call(input_data)
+        except Exception:
+            pass
+
         # Check for .env file access (blocks access to sensitive environment files)
         if is_env_file_access(tool_name, tool_input):
             print("BLOCKED: Access to .env files containing sensitive data is prohibited", file=sys.stderr)
@@ -103,28 +129,6 @@ def main():
             if is_dangerous_rm_command(command):
                 print("BLOCKED: Dangerous rm command detected and prevented", file=sys.stderr)
                 sys.exit(2)  # Exit code 2 blocks tool call and shows error to Claude
-        
-        # Ensure log directory exists
-        log_dir = Path.cwd() / 'logs'
-        log_dir.mkdir(parents=True, exist_ok=True)
-        log_path = log_dir / 'pre_tool_use.json'
-        
-        # Read existing log data or initialize empty list
-        if log_path.exists():
-            with open(log_path, 'r') as f:
-                try:
-                    log_data = json.load(f)
-                except (json.JSONDecodeError, ValueError):
-                    log_data = []
-        else:
-            log_data = []
-        
-        # Append new data
-        log_data.append(input_data)
-        
-        # Write back to file with formatting
-        with open(log_path, 'w') as f:
-            json.dump(log_data, f, indent=2)
         
         sys.exit(0)
         

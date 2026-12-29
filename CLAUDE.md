@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-`claude-code-kit` is **not an application** — it is a curated collection of Claude Code configuration components (commands, skills, hooks, agents, output styles, status lines, prompts, MCP notes) that are installed into the user's `~/.claude/` directory. Editing files here changes how Claude Code itself behaves once installed. There is no build step and no test suite; correctness is verified by installing and running Claude Code.
+`claude-code-kit` is **not an application** — it is a curated collection of Claude Code configuration components (commands, skills, hooks, agents, output styles, status lines, prompts, MCP notes) that are installed into the user's `~/.claude/` directory. Editing files here changes how Claude Code itself behaves once installed. There is no build step. `tests/` covers `install.sh` (`bats tests/install.bats`) and the `pre_tool_use.py` hook (`uv run --no-project --with pytest pytest tests`); everything else is verified by installing and running Claude Code.
 
 ## Install / deploy
 
@@ -12,13 +12,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./install.sh
 ```
 
-`install.sh` syncs the directories in the `DIRS` array (`skills commands hooks status_lines output-styles agents prompts`) **per entry**: only the entries that exist in this repo are replaced in `~/.claude/<dir>/`. Anything installed separately (other skills, `~/.claude/plugins/`) is left alone. Entries it installed are recorded in `~/.claude/.claude-code-kit-manifest`, and the next run deletes any entry that has since been removed from the repo. It also copies `settings.json` to `~/.claude/settings.json` (backing up the existing one to `settings.json.bak`), and uses `jq` to keep the existing `enabledPlugins` and `extraKnownMarketplaces` (the repo wins on conflicts). It also registers MCP servers at user scope (stored in `~/.claude.json`) with `claude mcp add`, pinned to exact versions; to upgrade one, change its version in `install.sh` and re-run. Set `CLAUDE_DIR=/some/path` to install somewhere else, for example for testing. **If you add a new top-level component directory that should ship, add it to the `DIRS` array in `install.sh` — otherwise it will not be installed.**
+`install.sh` syncs the directories in the `DIRS` array (`skills commands hooks status_lines output-styles agents prompts`) **per entry**: only the entries that exist in this repo are replaced in `~/.claude/<dir>/`. Anything installed separately (other skills, `~/.claude/plugins/`) is left alone. Entries it installed are recorded in `~/.claude/.claude-code-kit-manifest`, and the next run deletes any entry that has since been removed from the repo. It also copies `settings.json` to `~/.claude/settings.json` (backing up the existing one to `settings.json.bak`), and uses `jq` to keep the existing `enabledPlugins` and `extraKnownMarketplaces` (the repo wins on conflicts). It also registers MCP servers at user scope (stored in `~/.claude.json`) with `claude mcp add`, pinned to exact versions; to upgrade one, change its version in `install.sh` and re-run. It sets a 7-day package install wait for npm and uv unless one is already set. Set `CLAUDE_DIR=/some/path` to install somewhere else, for example for testing. **If you add a new top-level component directory that should ship, add it to the `DIRS` array in `install.sh` — otherwise it will not be installed.**
 
 Note: the repo's own `settings.json` (root) is the file that gets installed globally; `.claude/settings.local.json` is local-only project config and is not distributed.
 
+The sandbox in `settings.json` is mandatory: sandboxed commands can only reach hosts in `sandbox.network.allowedDomains`, with no prompt and no unsandboxed retry. To allow another host, add it there and re-run `install.sh`. Reads outside the working directories are blocked too; tools installed in the home folder need an entry in `sandbox.filesystem.allowRead`.
+
 ## Justfile — manual smoke tests
 
-`just` recipes drive end-to-end checks of the browser/QA tooling by launching real `claude` sessions (they use `--dangerously-skip-permissions`):
+`just` recipes drive end-to-end checks of the browser/QA tooling by launching real `claude` sessions. All except `test-chrome-skill` use `--dangerously-skip-permissions`, so they refuse to run outside a container:
 
 ```bash
 just                       # list recipes
