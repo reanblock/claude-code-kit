@@ -129,6 +129,36 @@ else
 fi
 echo ""
 
+# Step 5: Register MCP servers at user scope, pinned to exact versions.
+# These live in ~/.claude.json, which also holds login state and project history,
+# so go through the claude CLI instead of editing the file. Don't put secrets here.
+STEAMPIPE_MCP_VERSION="0.3.0"
+echo -e "${YELLOW}Step 5: Registering MCP servers...${NC}"
+
+claude_cli() {
+    # For a custom CLAUDE_DIR, keep the real ~/.claude.json out of it
+    if [ "$CLAUDE_DIR" = "$HOME/.claude" ]; then
+        claude "$@"
+    else
+        CLAUDE_CONFIG_DIR="$CLAUDE_DIR" claude "$@"
+    fi
+}
+
+if command -v claude >/dev/null 2>&1; then
+    # `mcp add` fails if the server already exists, so remove it first
+    claude_cli mcp remove --scope user steampipe >/dev/null 2>&1 || true
+    if claude_cli mcp add --scope user steampipe -- \
+        npx -y "@turbot/steampipe-mcp@$STEAMPIPE_MCP_VERSION" \
+        "postgresql://steampipe@localhost:9193/steampipe" >/dev/null; then
+        echo "  - Registered steampipe (@turbot/steampipe-mcp@$STEAMPIPE_MCP_VERSION)"
+    else
+        echo -e "  - ${RED}Warning: failed to register the steampipe MCP server${NC}"
+    fi
+else
+    echo -e "  - ${RED}Warning: claude CLI not found, skipping MCP servers${NC}"
+fi
+echo ""
+
 echo -e "${GREEN}Installation complete!${NC}"
 echo ""
 echo "The following have been installed to $CLAUDE_DIR:"
